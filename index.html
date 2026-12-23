@@ -1,188 +1,126 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>API Payload Decoder & Verifier</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-        }
-        .custom-focus-ring:focus {
-            outline: none;
-            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.5);
-        }
-    </style>
-</head>
-<body class="bg-gray-100 text-gray-800 flex items-center justify-center min-h-screen p-4">
-    <div class="w-full max-w-4xl bg-white rounded-xl shadow-lg p-6 md:p-8">
-        <div class="text-center mb-6">
-            <h1 class="text-2xl md:text-3xl font-bold text-gray-900">API Payload Decoder & Verifier</h1>
-            <p class="text-gray-600 mt-2">Decode a Base64 payload from the ingest API back into a JS object and verify its HMAC hash.</p>
-        </div>
+<html lang="en"><head><meta charset="utf-8"><title>API Payload Decoder &amp; Verifier</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--paper:light-dark(#fbfbfa,#1d2022);--tray:light-dark(#ecedea,#16181a);--well:light-dark(#ffffff,#24282a);
+--ink:light-dark(#24292b,#e3e5e3);--soft:light-dark(#5b6365,#a0a8a8);--line:light-dark(#d5d8d4,#363b3d);--edge:light-dark(#8b9493,#69716f);
+--accent:light-dark(#3e5661,#a9bfc8);--on:light-dark(#ffffff,#192024);--tint:light-dark(#dfe5e5,#2c3639);
+--good:light-dark(#40634b,#9dbfa5);--goodbg:light-dark(#dde6dd,#26332a);--bad:light-dark(#8a4238,#dba298);--badbg:light-dark(#f0e0dc,#3a2825);
+--sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;justify-content:space-between;padding:22px var(--g);border-bottom:1px solid var(--line)}
+:root{--g:clamp(16px,3vw,40px)}
+h1{margin:0;font-size:25px;line-height:1.2;font-weight:600;letter-spacing:-.012em}
+header p{margin:4px 0 0;color:var(--soft);max-width:68ch}
+h2{margin:0;font-size:18px;line-height:1.3;font-weight:600}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+main>section{padding:28px var(--g) 36px;display:flex;flex-direction:column;gap:20px}
+.out{background:var(--tray);border-left:1px solid var(--line)}
+.grow{flex:1;display:flex;flex-direction:column}
+label,.lab{display:block;font-size:15px;font-weight:500;margin-bottom:6px}
+.hint{margin:6px 0 0;font-size:14px;color:var(--soft)}
+code{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
+input,textarea{width:100%;min-height:44px;padding:10px 12px;font:16px/1.5 var(--sans);color:var(--ink);background:var(--well);border:1px solid var(--edge);border-radius:5px}
+textarea,.m{font-family:var(--mono);font-size:16px}
+textarea{resize:vertical;min-height:180px;line-height:1.55}
+.grow textarea{flex:1}
+::placeholder{color:var(--soft);opacity:1}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[aria-invalid=true]{border-color:var(--bad)}
+button{min-height:44px;padding:0 16px;font:500 16px var(--sans);color:var(--ink);background:transparent;border:1px solid var(--edge);border-radius:5px;cursor:pointer}
+button:hover{background:var(--tint)}
+.go{background:var(--accent);border-color:var(--accent);color:var(--on);padding:0 22px}
+.go:hover{background:color-mix(in srgb,var(--accent) 86%,var(--ink))}
+.go:disabled{opacity:.6;cursor:default}
+.quiet{border-color:transparent;color:var(--accent);padding:0 10px}.out .quiet{margin-right:-10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.between{justify-content:space-between}
+.secret{display:flex}.secret input{border-radius:5px 0 0 5px}.secret button{flex:none;border-left:0;border-radius:0 5px 5px 0;background:var(--well);width:70px;padding:0}
+.err{margin:6px 0 0;color:var(--bad);font-size:15px}.err:empty{display:none}
+.status{padding:14px 16px;border-radius:5px;background:var(--tint)}
+.status b{display:block;font-weight:600}.status p{margin:2px 0 0;font-size:15px}
+.status code{display:block;margin-top:2px}
+.status.good{background:var(--goodbg)}.status.good b{color:var(--good)}
+.status.bad{background:var(--badbg)}.status.bad b{color:var(--bad)}
+.status dl{margin:10px 0 0;display:grid;gap:8px;font-size:14px}.status dt{color:var(--soft)}.status dd{margin:0;font-family:var(--mono);overflow-wrap:anywhere}
+pre{flex:1;margin:0;min-height:200px;padding:16px;font:15px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--well);border:1px solid var(--line);border-radius:5px}
+pre .k{color:var(--accent);font-weight:500}pre .s{color:var(--good)}pre .n{color:var(--bad)}pre .l{color:var(--soft)}
+.empty{flex:1;display:grid;place-content:center;text-align:center;min-height:200px;padding:24px;color:var(--soft);border:1px dashed var(--edge);border-radius:5px}
+.stale{opacity:.45}
+[hidden]{display:none!important}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}.out{border-left:0;border-top:1px solid var(--line)}main>section{padding-block:22px 28px}.grow textarea{min-height:240px}}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color .15s}.stale{transition:opacity .15s}}
+</style></head><body>
+<header><div><h1>API Payload Decoder &amp; Verifier</h1><p>Turns a Base64 payload from the ingest API back into an object and checks its HMAC hash.</p></div>
+<div class="row"><button id="sample">Load sample</button><button id="clear">Clear</button></div></header>
+<main><section>
+<div class="grow"><label for="payload">Base64 payload</label><textarea id="payload" spellcheck="false" placeholder="Paste the encoded payload"></textarea><p class="err" id="err" role="alert"></p></div>
+<div><label for="hash">HMAC-SHA256 hash (hex)</label><input class="m" id="hash" spellcheck="false" autocomplete="off" placeholder="Paste the hash to verify"></div>
+<div><label for="secretKey">Secret key (WebExtPSK)</label><div class="secret"><input class="m" type="password" id="secretKey" autocomplete="off" placeholder="Enter the secret key"><button type="button" aria-label="Show or hide the secret key">Show</button></div>
+<p class="hint">Hash and key are only needed to verify. Everything runs in your browser.</p></div>
+<div class="row"><button class="go" id="run">Decode and verify</button></div>
+</section><section class="out" id="outp" aria-live="polite">
+<div class="row between"><h2>Decoded object</h2><button class="quiet" id="copy" hidden>Copy JSON</button></div>
+<div class="status" id="status" hidden></div>
+<div class="empty" id="empty">Decode a payload to see its contents here.</div>
+<pre id="output" tabindex="0" hidden></pre>
+</section></main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+// Colours a formatted JSON string. Everything is escaped before it becomes markup.
+const tint = json => json.replace(/("(?:\\.|[^"\\])*")(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, (m, str, colon) =>
+  str ? `\u0001${colon ? 'k' : 's'}\u0002${str}\u0003${colon || ''}` : `\u0001${/^[tfn]/.test(m) ? 'l' : 'n'}\u0002${m}\u0003`)
+  .replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')
+  .replace(/\u0001(\w)\u0002/g, '<span class="$1">').replace(/\u0003/g, '</span>');
+document.querySelectorAll('.secret button').forEach(b => b.onclick = () => {
+  const i = b.previousElementSibling, show = i.type === 'password';
+  i.type = show ? 'text' : 'password';
+  b.textContent = show ? 'Hide' : 'Show';
+});
+async function copy(btn, text) {
+  const was = btn.dataset.t ||= btn.textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
+  catch { btn.textContent = 'Copy blocked'; }
+  setTimeout(() => btn.textContent = was, 1500);
+}
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- Input Section -->
-            <div class="space-y-4">
-                <div>
-                    <label for="payload" class="block text-sm font-medium text-gray-700 mb-1">Base64 Payload</label>
-                    <textarea id="payload" rows="8" class="w-full p-3 border border-gray-300 rounded-lg shadow-sm custom-focus-ring transition" placeholder="Paste the Base64 encoded payload here..."></textarea>
-                </div>
-                <div>
-                    <label for="hash" class="block text-sm font-medium text-gray-700 mb-1">HMAC-SHA256 Hash (Hex)</label>
-                    <input type="text" id="hash" class="w-full p-3 border border-gray-300 rounded-lg shadow-sm custom-focus-ring transition" placeholder="Paste the hash for verification...">
-                </div>
-                <div>
-                    <label for="secretKey" class="block text-sm font-medium text-gray-700 mb-1">HMAC Secret Key</label>
-                    <input type="password" id="secretKey" class="w-full p-3 border border-gray-300 rounded-lg shadow-sm custom-focus-ring transition" placeholder="Enter the WebExtPSK secret key...">
-                </div>
-                <button id="decodeButton" class="w-full bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-transform transform hover:scale-105">
-                    Decode and Verify
-                </button>
-            </div>
-
-            <!-- Output Section -->
-            <div class="bg-gray-50 rounded-lg p-4 h-full flex flex-col">
-                <h2 class="text-lg font-semibold text-gray-900 mb-2">Decoded JavaScript Object</h2>
-                <div id="verificationResult" class="mb-2 text-sm font-medium"></div>
-                <div class="flex-grow bg-gray-900 text-white rounded-lg p-4 overflow-auto text-sm font-mono">
-                    <pre id="output" class="whitespace-pre-wrap break-all"></pre>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        // --- Crypto Utilities from background.js ---
-
-        /**
-         * Computes the HMAC-SHA256 signature of a given string data.
-         * @param {string} data The data to sign.
-         * @param {string} secretKey The secret key for the HMAC operation.
-         * @returns {Promise<string|null>} The computed signature in hex format, or null on error.
-         */
-        async function computeHMACSHA256(data, secretKey) {
-            if (typeof data !== 'string' || typeof secretKey !== 'string') {
-                console.error("Invalid input for HMAC: data and secretKey must be strings.");
-                return null;
-            }
-            try {
-                const encoder = new TextEncoder();
-                const keyMaterial = await crypto.subtle.importKey(
-                    'raw',
-                    encoder.encode(secretKey), {
-                        name: 'HMAC',
-                        hash: 'SHA-256'
-                    },
-                    false,
-                    ['sign']
-                );
-                const signatureBuffer = await crypto.subtle.sign(
-                    'HMAC',
-                    keyMaterial,
-                    encoder.encode(data)
-                );
-                const hashArray = Array.from(new Uint8Array(signatureBuffer));
-                const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-                return hashHex;
-            } catch (error) {
-                console.error('Error computing HMAC-SHA256:', error);
-                return null;
-            }
-        }
-
-        /**
-         * Decodes a Base64 string, handling potential UTF-8 characters.
-         * @param {string} base64Str The Base64 string to decode.
-         * @returns {string} The decoded string.
-         * @throws Will throw an error if the Base64 string is invalid.
-         */
-        function base64ToUtf8(base64Str) {
-            // atob decodes a Base64 string into a binary string (each character is one byte)
-            const binaryString = atob(base64Str);
-            // Convert the binary string to a Uint8Array
-            const bytes = new Uint8Array(binaryString.length);
-            for (let i = 0; i < binaryString.length; i++) {
-                bytes[i] = binaryString.charCodeAt(i);
-            }
-            // Use TextDecoder to convert the UTF-8 bytes back to a string
-            return new TextDecoder().decode(bytes);
-        }
-
-        // --- Main Application Logic ---
-
-        const decodeButton = document.getElementById('decodeButton');
-        const payloadInput = document.getElementById('payload');
-        const hashInput = document.getElementById('hash');
-        const secretKeyInput = document.getElementById('secretKey');
-        const outputPre = document.getElementById('output');
-        const verificationResultDiv = document.getElementById('verificationResult');
-
-        decodeButton.addEventListener('click', async () => {
-            const payload = payloadInput.value.trim();
-            const providedHash = hashInput.value.trim();
-            const secretKey = secretKeyInput.value.trim();
-
-            // Clear previous results
-            outputPre.textContent = '';
-            verificationResultDiv.innerHTML = '';
-            verificationResultDiv.className = 'mb-2 text-sm font-medium';
-
-            if (!payload) {
-                outputPre.textContent = 'Please provide a Base64 payload.';
-                return;
-            }
-
-            try {
-                // 1. Decode the Base64 payload to a JSON string
-                const jsonString = base64ToUtf8(payload);
-
-                // 2. Parse the JSON string into a JavaScript object
-                const decodedObject = JSON.parse(jsonString);
-
-                // 3. Display the formatted object
-                outputPre.textContent = JSON.stringify(decodedObject, null, 2);
-
-                // 4. Verify the hash if all necessary info is provided
-                if (providedHash && secretKey) {
-                    const computedHash = await computeHMACSHA256(payload, secretKey);
-                    if (computedHash) {
-                        if (computedHash === providedHash) {
-                            verificationResultDiv.innerHTML = `
-                                <div class="flex items-center text-green-600">
-                                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                                    <span>Hash Verification Successful</span>
-                                </div>`;
-                        } else {
-                            verificationResultDiv.innerHTML = `
-                                <div class="flex items-center text-red-600">
-                                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                                    <span>Hash Verification Failed</span>
-                                </div>
-                                <p class="text-xs text-gray-500 mt-1">Computed: ${computedHash}</p>`;
-                        }
-                    } else {
-                         verificationResultDiv.innerHTML = `
-                                <div class="flex items-center text-yellow-600">
-                                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                                    <span>Could not compute hash. Check console for errors.</span>
-                                </div>`;
-                    }
-                } else if (providedHash || secretKey) {
-                     verificationResultDiv.innerHTML = `
-                                <div class="flex items-center text-gray-500">
-                                    <span>Enter both hash and secret key to perform verification.</span>
-                                </div>`;
-                }
-
-
-            } catch (error) {
-                outputPre.textContent = `An error occurred during decoding:\n\n${error.message}\n\nThis could be due to an invalid Base64 string or malformed JSON data.`;
-                console.error("Decoding Error:", error);
-            }
-        });
-    </script>
-</body>
-</html>
+const S = {"payload":"W3siUnVsZUd1aWQiOiI1NTBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDAiLCJBY3RpdmVUaW1lSW5TZWNvbmRzIjoxMzUsIklkbGVUaW1lSW5TZWNvbmRzIjoxNSwiSW5wdXRGcmVxdWVuY3kiOjQ1LCJDcmVhdGVkRGF0ZSI6IjIwMjYtMTItMjIiLCJDcmVhdGVkVGltZSI6IjEwOjQyOjE4In0seyJSdWxlR3VpZCI6IjdkNDQ0ODQwLTlkYzAtNDFkMS1iMjQ1LTVmZmRjZTc0ZmFkMiIsIkFjdGl2ZVRpbWVJblNlY29uZHMiOjkwMCwiSWRsZVRpbWVJblNlY29uZHMiOjQwLCJJbnB1dEZyZXF1ZW5jeSI6MjEyLCJDcmVhdGVkRGF0ZSI6IjIwMjYtMTItMjIiLCJDcmVhdGVkVGltZSI6IjExOjA1OjAyIn1d","key":"sample-key","hash":"6fae7f8f45009a1f146333730830eb164b2cf065811ad30fda39fd45786d9cad"};
+async function computeHMACSHA256(data, secretKey) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secretKey), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(data)))].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const base64ToUtf8 = b => new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0)));
+const status = (kind, html) => { $('status').className = 'status ' + kind; $('status').innerHTML = html; $('status').hidden = false; };
+function reset() { $('output').hidden = $('copy').hidden = $('status').hidden = true; $('empty').hidden = false; $('err').textContent = ''; stale(false); }
+function stale(on) { $('output').classList.toggle('stale', on); $('status').classList.toggle('stale', on); }
+async function run() {
+  const payload = $('payload').value.trim(), given = $('hash').value.trim(), key = $('secretKey').value.trim();
+  reset();
+  if (!payload) return $('err').textContent = 'Paste a Base64 payload first.';
+  let obj;
+  try { obj = JSON.parse(base64ToUtf8(payload)); }
+  catch (e) { return $('err').textContent = `Could not decode this payload. Check that it is complete Base64 containing JSON. (${e.message})`; }
+  $('output').innerHTML = tint(JSON.stringify(obj, null, 2));
+  $('output').hidden = $('copy').hidden = false; $('empty').hidden = true;
+  if (given && key) {
+    try {
+      const got = await computeHMACSHA256(payload, key);
+      if (got === given) status('good', '<b>Hash matches</b><p>This payload was signed with this key and has not changed.</p>');
+      else status('bad', `<b>Hash does not match</b><p>The payload, hash or key is different from what was signed.</p><dl><div><dt>Provided</dt><dd>${esc(given)}</dd></div><div><dt>Computed</dt><dd>${got}</dd></div></dl>`);
+    } catch (e) { status('bad', `<b>Could not compute the hash</b><p>${esc(e.message)}</p>`); }
+  } else status('', `<b>Not verified</b><p>${given ? 'Add the secret key' : key ? 'Add the hash' : 'Add the hash and secret key'} to check the signature.</p>`);
+}
+$('run').onclick = run;
+$('copy').onclick = e => copy(e.currentTarget, $('output').textContent);
+for (const id of ['payload', 'hash', 'secretKey']) $(id).oninput = () => stale(true);
+$('clear').onclick = () => { for (const id of ['payload', 'hash', 'secretKey']) $(id).value = ''; reset(); $('payload').focus(); };
+$('sample').onclick = () => { $('payload').value = S.payload; $('hash').value = S.hash; $('secretKey').value = S.key; run(); };
+}
+</script>
+</body></html>
