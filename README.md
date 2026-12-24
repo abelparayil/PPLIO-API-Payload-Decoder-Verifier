@@ -42,4 +42,4 @@ The whole tool is one file with no build step. Download `index.html` and open it
 
 ## License
 
-This project is licensed under the MIT License.
+This project is licensed under the [MIT License](LICENSE).
