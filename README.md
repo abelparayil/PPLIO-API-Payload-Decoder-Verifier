@@ -1,53 +1,44 @@
 # API Payload Decoder & Verifier
 
-A simple, client-side web tool to decode a Base64 encoded payload and verify its HMAC-SHA256 signature. This utility runs entirely in your browser, ensuring that your sensitive data, like secret keys, is never transmitted over the network.
+Turns a Base64 payload from the ingest API back into readable JSON and checks that its HMAC-SHA256 hash is correct.
 
----
+**[Open the tool](https://abelparayil.github.io/PPLIO-API-Payload-Decoder-Verifier/)**
 
-## ✨ Features
+<a href="https://abelparayil.github.io/PPLIO-API-Payload-Decoder-Verifier/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+    <img src="docs/screenshot.png" alt="API Payload Decoder & Verifier with sample data loaded">
+  </picture>
+</a>
 
-* **Base64 Decoding**: Decodes any Base64 string into a human-readable, formatted JavaScript Object (JSON).
-* **HMAC-SHA256 Verification**: Verifies the payload's integrity and authenticity by comparing a provided HMAC-SHA256 hash against a computed one.
-* **Fully Client-Side**: All operations are performed locally in your browser using the standard Web Crypto API. Nothing is ever sent to a server.
-* **UTF-8 Support**: Correctly decodes Base64 strings that represent UTF-8 encoded data.
-* **Responsive UI**: A clean and easy-to-use interface built with Tailwind CSS.
+## How to use it
 
----
+1. Paste the Base64 payload.
+2. To verify it, also enter the hash (hex) and the secret key (WebExtPSK). Leave them empty if you only want to decode.
+3. Select **Decode and verify**.
 
-## 🚀 How to Use
+If the hash doesn't match, the tool shows the provided and computed values together so you can compare them. To see how it works first, select **Load sample**.
 
-Since this is a single HTML file, you can use it directly without any build steps or server setup.
+If you copied the payload from a URL, URL-decode it first (for example, `%3D` should be `=`).
 
-1.  Download the `index.html` file from this repository.
-2.  Open the `index.html` file in any modern web browser (e.g., Chrome, Firefox, Edge).
-3.  **Paste the Base64 encoded string** into the `Base64 Payload` text area.
-4.  To verify the payload, paste the **expected HMAC-SHA256 hash** (in hexadecimal format) into the corresponding input field.
-5.  Enter the **secret key** that was used to sign the payload into the `HMAC Secret Key` field.
-6.  Click the **"Decode and Verify"** button.
-7.  The decoded JSON object will appear in the output box on the right, and the hash verification result will be displayed directly above it.
+## How it works
 
----
+- **Decoding:** the Base64 text is decoded as UTF-8 and parsed as JSON.
+- **Verifying:** the hash is computed from the original Base64 text, not from the decoded JSON, and compared with the one you entered.
 
-## 🛠️ How It Works
+## Privacy
 
-The tool's logic is self-contained within the HTML file and relies on standard browser APIs.
+Everything runs in your browser. What you paste or type is never sent to a server.
 
-### Decoding Process
+## Run it locally
 
-1.  The Base64 input string is first decoded into a binary string using the `atob()` function.
-2.  This binary string is converted into a `Uint8Array` to represent the raw byte data.
-3.  The `TextDecoder` API is then used to decode this byte array as a UTF-8 string. This correctly handles multi-byte characters that might be present in the original data.
-4.  Finally, `JSON.parse()` converts the resulting JSON string into a JavaScript object, which is then pretty-printed for display.
+The whole tool is one file with no build step. Download `index.html` and open it in a current version of Chrome, Edge, Firefox or Safari. It only goes online to load its fonts, and falls back to system fonts without a connection.
 
-### Verification Process
+## Related tools
 
-1.  The verification uses the **Web Crypto API** (`crypto.subtle`), which is a secure and standard way to perform cryptographic operations in the browser.
-2.  The provided `HMAC Secret Key` is imported using `crypto.subtle.importKey`.
-3.  The HMAC-SHA256 signature is computed using `crypto.subtle.sign`. **Important:** The signature is calculated based on the **original Base64 payload string**, not the decoded JSON.
-4.  The computed signature (an `ArrayBuffer`) is converted into a hexadecimal string.
-5.  This computed hex string is then compared to the provided hash to determine if the verification is successful.
-
----
+- [SQL Statistics Parser](https://github.com/abelparayil/MSSQL-Statistics-Aggregator): add up CPU time, elapsed time and logical reads from SQL Server STATISTICS output
+- [PPLIO Universal Sync Tester](https://github.com/abelparayil/PPLIO-API-Request-Creator): build and sign test payloads for the PPLIO sync endpoints
+- [Encrypted Storage Data Decryptor](https://github.com/abelparayil/PPLIO-Encrypted-Storage-Data-Decryptor): decrypt AES-GCM strings from browser local storage into readable JSON
 
 ## License
 
